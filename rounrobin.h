@@ -6,36 +6,35 @@
 
 using namespace std;
 
-//class buddy;
-// clase de mejor ajuste
+class BuddySystem;
+class MejorAjuste;
 
 class Roundrobin {
 private:
-    bool Colocación; // true = Mejor Ajuste, false = Buddy System
-    
-    // bf 
-    //buddy 
+
+    bool Colocacion;
+
+    MejorAjuste* bf = nullptr;
+    BuddySystem* buddy = nullptr;
 
     queue<Proceso*> cola;
+
     int quantum;
     int quantumMax;
 
-
-
 public:
-    Roundrobin(int qMax): quantum(0), quantumMax(qMax) {}
+    Roundrobin(int qMax) : quantum(0), quantumMax(qMax) {}
+    void conectarBuddy(BuddySystem* b);
 
-   
+    void conectarMejorAjuste(MejorAjuste* m);
 
-    void setColocacion(bool c) {
-        Colocación = c;
-    }
+    void setColocacion(bool c);
 
     void setQuantum(int q);
 
     void agregarProceso(Proceso* p);
 
-    void ejecutar();
+    bool ejecutar();
 
     void mostrarCola();
 };

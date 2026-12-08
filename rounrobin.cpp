@@ -1,5 +1,13 @@
 #include "rounrobin.h"
 
+void Roundrobin::conectarBuddy(BuddySystem* b) {
+    buddy = b;
+}
+
+void Roundrobin::conectarMejorAjuste(MejorAjuste* m) {
+    bf = m;
+}
+
 void Roundrobin::setColocacion(bool c) {
     Colocacion = c;
 }
