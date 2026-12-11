@@ -1,4 +1,5 @@
 #include "buddysystem.h"
+#include "rounrobin.h"
 
 // Constructor
 BuddySystem::BuddySystem(int memoria) {
@@ -9,6 +10,10 @@ BuddySystem::BuddySystem(int memoria) {
     bloques.push_back({0, memoriaTotal, nullptr});
 }
 
+// Conectar con Round Robin
+void BuddySystem::conectarRoundRobin(Roundrobin* r) {
+    rr = r;
+}
 
 
 int BuddySystem::calcularBloque(int solicitado) {
@@ -99,7 +104,10 @@ void BuddySystem::asignarMemoria() {
         mostrarMemoria();
 
         // Enviar el proceso a Round Robin
-        
+        if (rr != nullptr) {
+            rr->agregarProceso(p);
+        }
+
         pendientes.pop();
 
         ordenarBloques();

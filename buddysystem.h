@@ -1,35 +1,49 @@
-#ifndef BUDDYSYSTEM_H
-#define BUDDYSYSTEM_H
+#pragma once
 
+#include "Procesos.h"
+#include <algorithm>
 #include <iostream>
 #include <vector>
+#include <queue>
 
 using namespace std;
 
-class BuddySystem{
+class Roundrobin;
 
-    private:
+class BuddySystem {
+private:
 
-        struct Bloque{
-            int inicio;
-            int tamano;
-            int idProceso;
-        };
-        
-        int memoriaTotal;
-        int divisionMinima;
+    struct Bloque {
+        int inicio;
+        int tamano;
+        Proceso* proceso;
+    };
 
-        vector<Bloque> bloques;
+    Roundrobin* rr = nullptr;
 
-        int calcularBloque(int solicitado);
-        void ordenarBloques();
-        void unirBloques(int inicio, int tamano);
-    
-    public:
+    int memoriaTotal;
+    int divisionMinima;
 
-        BuddySystem(int memoria, int minimmo);
-        void asignarMemoria(int id, int solicitado);
-        void liberarMemoria(int id);
-        void mostrarMemoria();
+    vector<Bloque> bloques;
+    queue<Proceso*> pendientes;
+
+    int calcularBloque(int solicitado);
+
+    void ordenarBloques();
+
+public:
+
+    BuddySystem(int memoria);
+
+    void conectarRoundRobin(Roundrobin* r);
+
+    void nuevoProceso(Proceso* p);
+
+    void asignarMemoria();
+
+    void liberarMemoria(int id);
+
+    void unirBloques(int inicio, int tamano);
+
+    void mostrarMemoria();
 };
-#endif
