@@ -1,5 +1,4 @@
 #pragma once
-
 #include "Procesos.h"
 #include <algorithm>
 #include <iostream>

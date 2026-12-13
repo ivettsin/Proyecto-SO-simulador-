@@ -1,4 +1,3 @@
-
 #include <iostream>
 #include "Procesos.h"
 #include "buddysystem.h"

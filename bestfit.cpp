@@ -1,4 +1,3 @@
-
 #include "bestfit.h"
 #include "rounrobin.h"
 
@@ -156,6 +155,11 @@ void MejorAjuste::mostrar() {
 
     cout << endl;
 }
+
+
+
+
+
 
 
 

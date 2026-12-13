@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "Procesos.h"
@@ -47,4 +46,6 @@ public:
 
     void mostrarPendientes();
 };
+
+
 

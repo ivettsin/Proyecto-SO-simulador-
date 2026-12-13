@@ -24,6 +24,7 @@ private:
 
 public:
     Roundrobin(int qMax) : quantum(0), quantumMax(qMax) {}
+    
     void conectarBuddy(BuddySystem* b);
 
     void conectarMejorAjuste(MejorAjuste* m);
@@ -34,7 +35,7 @@ public:
 
     void agregarProceso(Proceso* p);
 
-    bool ejecutar();
+    void ejecutar();
 
     void mostrarCola();
 };
