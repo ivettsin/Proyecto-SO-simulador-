@@ -39,6 +39,7 @@ void BuddySystem::ordenarBloques() {
 
 void BuddySystem::nuevoProceso(Proceso* p) {
     pendientes.push(p);   
+    asignarMemoria();
 }
 
 
@@ -62,23 +63,20 @@ void BuddySystem::asignarMemoria() {
             continue;
         }
 
-        int posicion = -1;
+       int posicion = -1;
 
-        // Buscar el bloque libre mas pequeño 
         for (int i = 0; i < bloques.size(); i++) {
 
-            if (bloques[i].proceso == nullptr &&
-                bloques[i].tamano >= necesario) {
-
-                if (posicion == -1 ||
-                    bloques[i].tamano < bloques[posicion].tamano) {
-
+            if (bloques[i].proceso == nullptr && bloques[i].tamano >= necesario) {
+                if (posicion == -1 || bloques[i].tamano < bloques[posicion].tamano ||
+                    (bloques[i].tamano == bloques[posicion].tamano && bloques[i].inicio < bloques[posicion].inicio)) {
                     posicion = i;
                 }
             }
         }
 
         if (posicion == -1) {
+            cout << "Proseso en espera:  " << p->getID() << endl;
             return;
         }
 
@@ -98,9 +96,9 @@ void BuddySystem::asignarMemoria() {
 
         // Asignar el proceso
         bloques[posicion].proceso = p;
-        cout << "Entra Proceso [" << p->getID()<< ", " << p->getTamano() << ",  " 
-            << p->getTiempores()  << "]" << endl;
+        cout << "Entra Proceso [" << p->getID()<< ", " << p->getTamano() << ",  " << p->getTiempores()  << "]" << endl;
         
+        ordenarBloques();
         mostrarMemoria();
 
         // Enviar el proceso a Round Robin
@@ -110,25 +108,21 @@ void BuddySystem::asignarMemoria() {
 
         pendientes.pop();
 
-        ordenarBloques();
     }
 }
 
 
 void BuddySystem::liberarMemoria(int id) {
-
     for (int i = 0; i < bloques.size(); i++) {
-
         if (bloques[i].proceso != nullptr && bloques[i].proceso->getID() == id) {
-
+            
             int inicio = bloques[i].inicio;
             int tamano = bloques[i].tamano;
 
             bloques[i].proceso = nullptr;
 
-            // Intentar unir bloques disponibles
+            mostrarMemoria();
             unirBloques(inicio, tamano);
-            asignarMemoria();
 
             return;
         }
@@ -136,21 +130,17 @@ void BuddySystem::liberarMemoria(int id) {
 
 }
 
-
 void BuddySystem::unirBloques(int inicio, int tamano) {
-    cout <<  "Condensando huecos\n" ;
 
     while (tamano < memoriaTotal) {
 
         int buddy = inicio ^ tamano;
-
         int posicion = -1;
 
         // Buscar el bloque compañero
         for (int i = 0; i < bloques.size(); i++) {
 
-            if (bloques[i].inicio == buddy && bloques[i].tamano == tamano &&
-                bloques[i].proceso == nullptr) {
+            if (bloques[i].inicio == buddy && bloques[i].tamano == tamano && bloques[i].proceso == nullptr) {
 
                 posicion = i;
                 break;
@@ -196,15 +186,18 @@ void BuddySystem::unirBloques(int inicio, int tamano) {
             nullptr
         });
     }
-
+    cout <<  "Condensando huecos\n" ;
     ordenarBloques();
     mostrarMemoria();
 }
 
-
 void BuddySystem::mostrarMemoria() {
 
     for (int i = 0; i < bloques.size(); i++) {
+
+        if (bloques[i].inicio == memoriaTotal / 2) {
+            cout << " -- ";
+        }    
 
         if (bloques[i].proceso != nullptr) {
 

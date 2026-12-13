@@ -1,166 +1,152 @@
-#include "bestfit.h"
+ #include "bestfit.h"
 #include "rounrobin.h"
 
-
 // Constructor
-MejorAjuste::MejorAjuste(int KB) {
-    memoriaTotal=KB*1024;
-    memoria.clear();
-    memoria.push_back({0, memoriaTotal, nullptr});
+MejorAjuste::MejorAjuste(int memoriaMB) {
+
+    memTotal = memoriaMB * 1024;
+
+    memoria.push_back({0, memTotal, nullptr});
 }
 
-
+// Conectar con Round Robin
 void MejorAjuste::conectarRoundRobin(Roundrobin* r) {
     rr = r;
 }
 
+// Buscar el hueco mas pequeño donde quepa el proceso
+bool MejorAjuste::BestFit(Proceso* p) {
 
-bool MejorAjuste::BestFit(Proceso* proceso) {
-
-
-    int mejor = -1;
+    int posicion = -1;
 
     for (int i = 0; i < memoria.size(); i++) {
 
         if (memoria[i].proceso == nullptr &&
-            memoria[i].tamano >= proceso->getTamano()) {
+            memoria[i].tamano >= p->getTamano()) {
 
-            if (mejor == -1 ||
-                memoria[i].tamano < memoria[mejor].tamano) {
+            if (posicion == -1 ||
+                memoria[i].tamano < memoria[posicion].tamano) {
 
-                mejor = i;
+                posicion = i;
             }
         }
     }
 
-    if (mejor == -1) {
+    if (posicion == -1) {
+        cout << "Proseso en espera:  " << p->getID() << endl;
         return false;
     }
 
-    int bloqueOrig = memoria[mejor].tamano;
-    int sobrante = bloqueOrig - proceso->getTamano();
 
-    if (sobrante >= PARTICION) {
+    int sobrante = memoria[posicion].tamano - p->getTamano();
 
-        memoria[mejor].tamano = proceso->getTamano();
-        memoria[mejor].proceso = proceso;
+    if (sobrante > 0) {
 
-        Bloque hueco = {
-            memoria[mejor].inicio + proceso->getTamano(),
-            sobrante,
-            nullptr
-        };
+        int inicioNuevo = memoria[posicion].inicio + p->getTamano();
 
-        memoria.insert(memoria.begin() + mejor + 1, hueco);
+        memoria[posicion].tamano = p->getTamano();
+
+        memoria.insert(
+            memoria.begin() + posicion + 1,
+            {inicioNuevo, sobrante, nullptr}
+        );
     }
-    else {
 
-        memoria[mejor].proceso = proceso;
+    // Asignar el proceso
+    memoria[posicion].proceso = p;
+
+    cout << "Entra Proceso [" << p->getID() << ", " << p->getTamano() << ", " << p->getTiempores() << "]" << endl;
+
+    mostrar();
+
+    // Enviar proceso a Round Robin
+    if (rr != nullptr) {
+        rr->agregarProceso(p);
     }
 
     return true;
 }
 
+void MejorAjuste::huecosjuntos() {
+    int p= -1;
+    for (int i = 0; i < memoria.size() - 1; i++) {
 
-void MejorAjuste::nuevoProceso(Proceso* p) {
+        if (memoria[i].proceso == nullptr &&
+            memoria[i + 1].proceso == nullptr) {
+            memoria[i].tamano += memoria[i + 1].tamano;
 
-    pendientes.push(p);
-    asignarMemoria();
+            memoria.erase(memoria.begin() + i + 1);
+
+            i--;
+            p=1;
+        }
+    }
+    if(p!= -1){
+        cout <<  "Condensando huecos\n" ;
+        mostrar();
+    }
 }
 
+void MejorAjuste::FIFO() {
 
-void MejorAjuste::asignarMemoria() {
-
-    int cantidad = pendientes.size();
-
-    for (int i = 0; i < cantidad; i++) {
+    while (!pendientes.empty()) {
 
         Proceso* p = pendientes.front();
 
-        if(p->getTamano()> memoriaTotal){
+        if (p->getTamano() <= 0 || p->getTamano() > memTotal) {
             pendientes.pop();
-            cout << "Proceso fuera de tam";
-            return;
+            continue;
         }
 
         if (!BestFit(p)) {
             return;
         }
 
-        cout << "Entra proceso ["<< p->getID() << "," << p->getTamano() << "," << p->getTiempores() << "]" << endl;
         pendientes.pop();
-
-        // Agregar a Round Robin
-        if (rr != nullptr) {
-            rr->agregarProceso(p);
-        }
     }
 }
 
-
-
-void MejorAjuste::huecosjuntos() {
-
-    int i = 0;
-
-    while (i + 1 < memoria.size()) {
-
-        if (memoria[i].proceso == nullptr && memoria[i + 1].proceso == nullptr) {
-
-            memoria[i].tamano += memoria[i + 1].tamano;
-
-            memoria.erase(memoria.begin() + i + 1);
-        }
-        else {
-            i++;
-        }
+void MejorAjuste::pedirMem(Proceso* p) {
+    if (p == nullptr) {
+        return;
     }
-}
 
+    pendientes.push(p);
+    FIFO();
+}
 
 
 void MejorAjuste::liberarProceso(int id) {
 
     for (int i = 0; i < memoria.size(); i++) {
 
-        if (memoria[i].proceso != nullptr && memoria[i].proceso->getID() == id) {
+        if (memoria[i].proceso != nullptr &&
+            memoria[i].proceso->getID() == id) {
 
             memoria[i].proceso = nullptr;
-
-            cout << "Condensando huecos" << endl;
-
+                 
+            mostrar();
             huecosjuntos();
-
-            asignarMemoria();
+            
 
             return;
         }
     }
 }
 
-
 void MejorAjuste::mostrar() {
 
     for (int i = 0; i < memoria.size(); i++) {
 
-        if (memoria[i].proceso == nullptr) {
+        if (memoria[i].proceso != nullptr) {
+            cout << "[" << memoria[i].proceso->getID() << ", " << memoria[i].tamano << ", "
+            << memoria[i].proceso->getTiempores() << "]";
 
-            cout << "[0,"<< memoria[i].tamano << ",0] ";
-        }
+        } 
         else {
-
-            cout << "[" << memoria[i].proceso->getID() << "," << memoria[i].proceso->getTamano() << "," << memoria[i].proceso->getTiempores() << "] ";
+            cout << "[0, " << memoria[i].tamano << ", 0]";
         }
     }
 
     cout << endl;
 }
-
-
-
-
-
-
-
-
-

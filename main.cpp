@@ -1,79 +1,189 @@
 #include <iostream>
+#include <vector>
+#include <random>
+#include <string>
+#include <thread>
+#include <atomic>
+#include <limits>
+#include <chrono>
 #include "Procesos.h"
+#include "bestfit.h"
 #include "buddysystem.h"
 #include "rounrobin.h"
-#include "bestfit.h"
 
 using namespace std;
 
-int main() {
+atomic<bool> detener(false);
 
-    // Crear procesos 
-    Proceso p1(1, 20, 15);
-    Proceso p2(2, 30, 10);
-    Proceso p3(3, 16, 20);
-    Proceso p4(4, 40, 8);
-    Proceso p5(5, 24, 12);
+int configurarMemoria() {
+    int opc;
 
-    // Crear administradores 
-    BuddySystem buddy(1);
-    MejorAjuste bf(1);
+    do {
+        cout << "----- CONFIGURACION DE MEMORIA -----\n";
+        cout << "1 MB............................. 1\n";
+        cout << "4 MB............................. 2\n";
+        cout << "8 MB............................. 3\n";
+        cout << "Opcion: ";
+        cin >> opc;
 
-    // Crear planificador 
-    Roundrobin rr(10);
+        if (opc < 1 || opc > 3) {
+            cout << "Opcion no valida.\n";
+        }
+
+    } while (opc < 1 || opc > 3);
+
+    if (opc == 1) return 1;
+    if (opc == 2) return 4;
+
+    return 8;
+}
+
+bool configurarAlgoritmo() {
+    int opcion;
+
+    do {
+        cout << "----- ALGORITMO DE ASIGNACION -----\n";
+        cout << "Mejor Ajuste..................... 1\n";
+        cout << "Buddy System..................... 2\n";
+        cout << "Opcion: ";
+        cin >> opcion;
+
+        if (opcion != 1 && opcion != 2) {
+            cout << "Opcion no valida.\n";
+        }
+
+    } while (opcion != 1 && opcion != 2);
+
+    return opcion == 1;
+}
+
+int configurarQuantum(int *max) {
+    int quantum;
+
+    cout << "Ingresa el quantum del proceso: ";
+    cin >> *max;
+
+    do {
+        cout << "Ingresa el quantum del sistema: ";
+        cin >> quantum;
+
+        if (quantum < 1 || quantum > *max) {
+            cout << "Quantum no valido.\n";
+        }
+
+    } while (quantum < 1 || quantum > *max);
+
+    return quantum;
+}
+
+int configurarTam(int mem) {
+    int tam;
+
+    do {
+        cout << "Ingresa el tamaño maximo de proceso(KB): ";
+        cin >> tam;
+
+        if (tam < 1 || tam > mem * 1024) {
+            cout << "Tamaño no valido, debe estar entre 1 y " << mem * 1024 << " KB.\n";
+        }
+
+    } while (tam < 1 || tam > mem * 1024);
+
+    return tam;
+}
 
 
-    // Seleccionar algoritmo
-    bool colocacion = true; 
+void simulacion(int mem, int tam, int max, bool alg, MejorAjuste& bf, BuddySystem& buddy, Roundrobin& rr) {
 
-    // Conectar Round Robin
-    if (colocacion) {
-        bf.conectarRoundRobin(&rr);
-        rr.conectarMejorAjuste(&bf);
-        rr.setColocacion(true);
-    }
-    else {
-        buddy.conectarRoundRobin(&rr);
-        rr.conectarBuddy(&buddy);
-        rr.setColocacion(false);
-    }
+    vector<Proceso*> procesos;
 
-    // Establecer quantum
-    rr.setQuantum(5);
+    random_device rd;
+    mt19937 gen(rd());
 
-    // Enviar procesos al algoritmo seleccionado
-    if (colocacion) {
-        bf.nuevoProceso(&p1);
-        bf.nuevoProceso(&p2);
-        bf.nuevoProceso(&p3);
-        bf.nuevoProceso(&p4);
-        bf.nuevoProceso(&p5);
+    uniform_int_distribution<> tamDist(1, tam);
+    uniform_int_distribution<> tiempoDist(1, max);
 
+    int id = 1;
+
+    detener = false;
+
+    cout << "\nINICIANDO SIMULACION...\n";
+    cout << "Presiona ENTER para terminar la simulacion.\n\n";
+
+    if (alg)
         bf.mostrar();
-        bf.asignarMemoria();
-    }
-    else {
-        buddy.nuevoProceso(&p1);
-        buddy.nuevoProceso(&p2);
-        buddy.nuevoProceso(&p3);
-        buddy.nuevoProceso(&p4);
-        buddy.nuevoProceso(&p5);
-
+    else
         buddy.mostrarMemoria();
-        buddy.asignarMemoria();
-    }
 
-    // Simular Round Robin
-    for (int i = 0; i < 15; i++) {
-        rr.ejecutar();
+    // Esperar ENTER
+    thread entrada([]() {
+        cin.get();
+        detener = true;
+    });
 
-        if (colocacion) {
-            bf.mostrar();
+    while (!detener) {
+
+        cout << "\n";
+
+        int tamano = tamDist(gen);
+        int tiempo = tiempoDist(gen);
+
+        Proceso* nuevo = new Proceso(id, tamano, tiempo);
+        procesos.push_back(nuevo);
+        id++;
+
+        if (alg) {
+            bf.pedirMem(nuevo);
         }
         else {
-            buddy.mostrarMemoria();
+            buddy.nuevoProceso(nuevo);
         }
+
+        bool termino = rr.ejecutar();
+
+        if (termino) {
+            this_thread::sleep_for(chrono::milliseconds(500));
+            continue;
+        }
+
+        this_thread::sleep_for(chrono::milliseconds(500));
     }
+
+    if (entrada.joinable()) {
+        entrada.join();
+    }
+
+    for (int i = 0; i < procesos.size(); i++) {
+        delete procesos[i];
+    }
+}
+
+int main() {
+
+    int maxquantum;
+
+    int mem = configurarMemoria();
+    bool algoritmo = configurarAlgoritmo();
+    int maximo = configurarTam(mem);
+    int quantum = configurarQuantum(&maxquantum);
+
+    MejorAjuste bf(mem);
+    BuddySystem buddy(mem);
+    Roundrobin rr(1000);
+
+    rr.setColocacion(algoritmo);
+    rr.setQuantum(quantum);
+
+    bf.conectarRoundRobin(&rr);
+    buddy.conectarRoundRobin(&rr);
+
+    rr.conectarMejorAjuste(&bf);
+    rr.conectarBuddy(&buddy);
+
+    // Limpiar el ENTER pendiente de la configuracion
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    simulacion(mem, maximo, maxquantum, algoritmo, bf, buddy, rr);
 
     return 0;
 }
