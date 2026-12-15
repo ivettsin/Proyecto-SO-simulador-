@@ -1,6 +1,6 @@
 #pragma once
-
 #include "Procesos.h"
+#include "vista.h"
 #include <iostream>
 #include <queue>
 
@@ -24,6 +24,7 @@ private:
     int quantumMax;
 
 public:
+    vector<Celda> colaRR() const;
 
     Roundrobin(int qMax) : quantum(0), quantumMax(qMax) {}
 
@@ -38,7 +39,5 @@ public:
     void agregarProceso(Proceso* p);
 
     bool ejecutar();
-
-    void mostrarCola();
 
 };

@@ -1,6 +1,7 @@
 #pragma once
-
 #include "Procesos.h"
+#include "vista.h"
+#include <vector>
 #include <iostream>
 #include <vector>
 #include <queue>
@@ -27,10 +28,11 @@ private:
 
     bool BestFit(Proceso* p);
 
-    void huecosjuntos();
-
+    void huecosjuntos();    
 
 public:
+    vector<Celda> instantanea() const;
+    vector<Celda> enEspera() const;
 
     void FIFO(); 
     
@@ -42,5 +44,4 @@ public:
 
     void liberarProceso(int id);
 
-    void mostrar();
 };

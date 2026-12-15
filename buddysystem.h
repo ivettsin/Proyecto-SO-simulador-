@@ -1,6 +1,6 @@
 #pragma once
 #include "Procesos.h"
-#include <algorithm>
+#include "vista.h"
 #include <iostream>
 #include <vector>
 #include <queue>
@@ -31,6 +31,8 @@ private:
     void ordenarBloques();
 
 public:
+    vector<Celda> instantanea() const;
+    vector<Celda> enEspera() const;
 
     BuddySystem(int memoria);
 
@@ -43,6 +45,4 @@ public:
     void liberarMemoria(int id);
 
     void unirBloques(int inicio, int tamano);
-
-    void mostrarMemoria();
 };
