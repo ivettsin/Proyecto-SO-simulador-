@@ -1,4 +1,5 @@
 #pragma once
+
 #include "Procesos.h"
 #include "vista.h"
 #include <iostream>

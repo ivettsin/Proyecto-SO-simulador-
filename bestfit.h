@@ -30,6 +30,7 @@ private:
 
     void huecosjuntos();    
 
+
 public:
     vector<Celda> instantanea() const;
     vector<Celda> enEspera() const;

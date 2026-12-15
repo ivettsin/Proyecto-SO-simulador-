@@ -3,8 +3,8 @@
 #include "vista.h"
 #include <string>
 #include <queue>
-#include <algorithm>
 
+using namespace std;
 
 // Constructor
 MejorAjuste::MejorAjuste(int memoriaMB) {
@@ -43,49 +43,30 @@ vector<Celda> MejorAjuste::enEspera() const {
 
 // Buscar el hueco mas pequeno donde quepa el proceso.
 bool MejorAjuste::BestFit(Proceso* p) {
-    static int fallidoId = -1;
     int tam = p->getTamano();
     string P = "P" + to_string(p->getID());
-    int n = (int)memoria.size();
-
     int posicion = -1;
-    for (int i = 0; i < n; i++) {
+    int ms = memoria.size() > 20 ? 60 : 250;  // si hay muchos bloques, mas rapido
+
+    for (size_t i = 0; i < memoria.size(); i++) {
         if (memoria[i].proceso == nullptr && memoria[i].tamano >= tam &&
             (posicion == -1 || memoria[i].tamano < memoria[posicion].tamano)) {
-            posicion = i;
+            posicion = (int)i;
         }
-    }
-    bool fallo = (posicion == -1);
-    bool mostrar = !fallo || p->getID() != fallidoId;
-    if (fallo) fallidoId = p->getID();
-
-    if (mostrar) {
-        int cuadros = max(1, min(n, 24));
-        int salto = (n + cuadros - 1) / cuadros;               
-        int ms = max(30, min(200, 1200 / cuadros));
-        int mejor = -1;
-        for (int i = 0; i < n; i++) {
-            if (memoria[i].proceso == nullptr && memoria[i].tamano >= tam &&
-                (mejor == -1 || memoria[i].tamano < memoria[mejor].tamano)) {
-                mejor = i;
-            }
-            if (i % salto == 0 || i == n - 1) {
-                Resalte r;
-                r.buscando = memoria[i].inicio;                          // amarillo: el que se revisa
-                if (mejor != -1) r.mejor = memoria[mejor].inicio;        // morado: mejor hasta ahora
-                vista().anima(r, ms);
-            }
-        }
+        Resalte r;
+        r.buscando = memoria[i].inicio;                       // amarillo: el que se revisa
+        if (posicion != -1) r.mejor = memoria[posicion].inicio;  // morado: mejor hasta ahora
+        vista().anima(r, ms);
     }
 
-    if (fallo) {
-        return false;  
+    if (posicion == -1) {
+        return false;  // no cabe
     }
 
     // Marcar el elegido (verde)
     Resalte elegido;
     elegido.elegido = memoria[posicion].inicio;
-    vista().anima(elegido, 500);
+    vista().anima(elegido, 800);
 
     int sobrante = memoria[posicion].tamano - tam;
     if (sobrante > 0) {
@@ -115,10 +96,8 @@ void MejorAjuste::huecosjuntos() {
             Resalte r;
             r.dividido = memoria[i].inicio;
             r.buddyNuevo = memoria[i + 1].inicio;
-            if (!unio) 
-                vista().paso(r, "Condensando huecos", 450);
-            else  
-                vista().anima(r, 450);
+            if (!unio) vista().paso(r, "Condensando huecos", 450);
+            else       vista().anima(r, 450);
             memoria[i].tamano += memoria[i + 1].tamano;
             memoria.erase(memoria.begin() + i + 1);
             i--;
@@ -155,7 +134,6 @@ void MejorAjuste::liberarProceso(int id) {
             memoria[i].proceso = nullptr;
             vista().paso(Resalte(), "Se libera proceso P" + to_string(id), 400);
             huecosjuntos();
-            FIFO();  
             return;
         }
     }

@@ -5,6 +5,7 @@
 #include <string>
 #include <queue>
 
+using namespace std;
 
 void Roundrobin::conectarBuddy(BuddySystem* b) {
     buddy = b;
@@ -31,7 +32,7 @@ void Roundrobin::agregarProceso(Proceso* p) {
     cola.push(p);
 }
 
-//  dato para la interfaz 
+//dato para la interfaz
 vector<Celda> Roundrobin::colaRR() const {
     vector<Celda> v;
     queue<Proceso*> aux = cola;

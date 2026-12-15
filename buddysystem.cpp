@@ -5,7 +5,9 @@
 #include <queue>
 #include <algorithm>
 
+using namespace std;
 
+// Constructor
 BuddySystem::BuddySystem(int memoria) {
     memoriaTotal = memoria * 1024;
     divisionMinima = 32;
@@ -27,7 +29,6 @@ vector<Celda> BuddySystem::instantanea() const {
         else
             v.push_back(Celda(bloques[i].inicio, bloques[i].tamano));
     }
-    // durante un split el vector puede estar desordenado: se ordena la copia
     sort(v.begin(), v.end(), [](const Celda& a, const Celda& b) { return a.inicio < b.inicio; });
     return v;
 }
@@ -81,41 +82,24 @@ void BuddySystem::asignarMemoria() {
 
         // Buscar el bloque libre mas pequeno que sirva
         int posicion = -1;
-        vector<int> cand;
         for (size_t i = 0; i < bloques.size(); i++) {
             if (bloques[i].proceso == nullptr && bloques[i].tamano >= necesario) {
-                cand.push_back((int)i);
                 if (posicion == -1 || bloques[i].tamano < bloques[posicion].tamano ||
                     (bloques[i].tamano == bloques[posicion].tamano && bloques[i].inicio < bloques[posicion].inicio)) {
                     posicion = (int)i;
                 }
+                Resalte r;
+                r.buscando = bloques[i].inicio;
+                r.mejor = bloques[posicion].inicio;
+                vista().anima(r, 250);
             }
         }
 
         if (posicion == -1) {
-            return;  
+            return;
         }
-        
-        int nc = (int)cand.size();
-        int cuadros = max(1, min(nc, 24));
-        int salto = (nc + cuadros - 1) / cuadros;
-        int ms = max(30, min(200, 1200 / cuadros));
-        int mejor = -1;
-            for (int q = 0; q < nc; q++) {
-                int i = cand[q];
-                if (mejor == -1 || bloques[i].tamano < bloques[mejor].tamano ||
-                    (bloques[i].tamano == bloques[mejor].tamano && bloques[i].inicio < bloques[mejor].inicio))
-                    mejor = i;
-                if (q % salto == 0 || q == nc - 1) {
-                    Resalte r;
-                    r.buscando = bloques[i].inicio;
-                    r.mejor = bloques[mejor].inicio;
-                    vista().anima(r, ms);
-                }
-            }
-        
 
-        // Marcar el bloque elegido 
+        // Marcar el bloque elegido antes de dividirlo
         Resalte elegido;
         elegido.elegido = bloques[posicion].inicio;
         vista().anima(elegido, 500);
@@ -127,7 +111,7 @@ void BuddySystem::asignarMemoria() {
 
             Resalte antes;
             antes.dividido = ini;
-            vista().anima(antes, 600);          // el bloque que se va a partir
+            vista().anima(antes, 600);
 
             bloques[posicion].tamano = mitad;
             bloques.push_back({ini + mitad, mitad, nullptr});
@@ -135,7 +119,7 @@ void BuddySystem::asignarMemoria() {
             Resalte despues;
             despues.dividido = ini;
             despues.buddyNuevo = ini + mitad;
-            vista().anima(despues, 700);        // los dos bloques resultantes
+            vista().anima(despues, 700);
         }
 
         // Asignar el proceso
@@ -163,7 +147,6 @@ void BuddySystem::liberarMemoria(int id) {
             bloques[i].proceso = nullptr;
             vista().paso(Resalte(), "Se libera proceso P" + to_string(id), 400);
             unirBloques(inicio, tamano);
-            asignarMemoria();  
             return;
         }
     }
@@ -202,8 +185,10 @@ void BuddySystem::unirBloques(int inicio, int tamano) {
         Resalte r;
         r.dividido = min(inicio, buddy);
         r.buddyNuevo = max(inicio, buddy);
-        if (fusiones == 0) vista().paso(r, "Condensando huecos", 700);
-        else               vista().anima(r, 700);
+        if (fusiones == 0) 
+            vista().paso(r, "Condensando huecos", 700);
+        else 
+            vista().anima(r, 700);
 
         // Eliminar ambos bloques
         int mayor = max(actual, posicion);
