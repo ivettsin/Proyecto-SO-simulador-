@@ -1,6 +1,6 @@
 #pragma once
-
 #include "Procesos.h"
+#include "vista.h"
 #include <iostream>
 #include <queue>
 
@@ -10,6 +10,7 @@ class BuddySystem;
 class MejorAjuste;
 
 class Roundrobin {
+
 private:
 
     bool Colocacion;
@@ -23,7 +24,10 @@ private:
     int quantumMax;
 
 public:
+    vector<Celda> colaRR() const;
+
     Roundrobin(int qMax) : quantum(0), quantumMax(qMax) {}
+
     void conectarBuddy(BuddySystem* b);
 
     void conectarMejorAjuste(MejorAjuste* m);
@@ -35,6 +39,4 @@ public:
     void agregarProceso(Proceso* p);
 
     bool ejecutar();
-
-    void mostrarCola();
 };

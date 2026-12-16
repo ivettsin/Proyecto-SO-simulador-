@@ -1,4 +1,12 @@
 #include "rounrobin.h"
+#include "buddysystem.h"
+#include "bestfit.h"
+#include "vista.h"
+#include <string>
+#include <queue>
+#include <algorithm>
+
+using namespace std;
 
 void Roundrobin::conectarBuddy(BuddySystem* b) {
     buddy = b;
@@ -13,87 +21,86 @@ void Roundrobin::setColocacion(bool c) {
 }
 
 void Roundrobin::setQuantum(int q) {
-
-    if (q > 0 && q <= quantumMax) {
+    if (q > 0 && q <= quantumMax) 
         quantum = q;
-    }
-    else {
-        cout << "ERROR: Quantum no valido.\n";
-    }
+    else 
+        vista().log("ERROR: Quantum no valido.");
 }
 
 void Roundrobin::agregarProceso(Proceso* p) {
     cola.push(p);
 }
 
-bool Roundrobin::ejecutar() {
+// dto para la interfaz
+vector<Celda> Roundrobin::colaRR() const {
+    vector<Celda> v;
+    queue<Proceso*> aux = cola;
 
-    if (quantum <= 0 || cola.empty())
+    while (!aux.empty()) {
+        Proceso* p = aux.front();
+        aux.pop();
+
+        v.push_back(Celda(0, 0, p->getID(), p->getTamano(), p->getTiempores()));
+    }
+
+    return v;
+}
+
+bool Roundrobin::ejecutar() {
+    if (quantum <= 0 || cola.empty()) {
+        vista().cpuActivo = false;
         return false;
+    }
 
     Proceso* p = cola.front();
-       
-    cout << "Atendiendo proceso: [" << p->getID() << ", " << p->getTamano() << ", " << p->getTiempores() << "]\n";
     cola.pop();
 
-    if (p->getTiempores() > quantum) {
+    int id = p->getID();
+    int tam = p->getTamano();
+    int antes = p->getTiempores();
+    string P = "P" + to_string(id);
 
-        p->setTiempores(p->getTiempores() - quantum);
+    vista().cpuActivo = true;
+    vista().cpu = Celda(0, 0, id, tam, antes);
+    vista().paso(Resalte(), "Se atiende proceso " + P, 600);
+
+    int ut = min(antes, quantum);  // unidades de CPU consumidas en este turno
+
+    // La memoria se mide mientras el proceso la ocupa
+    if (vista().muestra)
+        vista().muestra(ut);
+
+    vista().est.reloj += ut;
+
+    if (antes > quantum) {
+        p->setTiempores(antes - quantum);
         cola.push(p);
 
-        mostrarCola();
+        // Vuelve al final de la cola
+        vista().cpu = Celda(0, 0, id, tam, antes - quantum);
+        vista().anima(Resalte(), 500);
 
-         if (Colocacion == true) {
-
-            if (bf != nullptr)
-                bf->mostrar();
-        }
-        else {
-
-            if (buddy != nullptr)
-                buddy->mostrarMemoria();
-        }
         return false;
     }
     else {
-
-        mostrarCola();
-        
         p->setTiempores(0);
-    
-        cout << "Descargando proceso: [" << p->getID() << ", " << p->getTamano() << ", " << p->getTiempores() << "]\n";
+        vista().cpu = Celda(0, 0, id, tam, 0);
+
+        Estadisticas& e = vista().est;
+        e.atendidos++;
+        e.sumaRetorno += e.reloj - e.llegada[id];
+        e.sumaServicio += p->getTiempotot();
 
         if (Colocacion == true) {
-
             if (bf != nullptr)
-                bf->liberarProceso(p->getID());
+                bf->liberarProceso(id);
         }
         else {
-
             if (buddy != nullptr)
-                buddy->liberarMemoria(p->getID());
+                buddy->liberarMemoria(id);
         }
+
+        vista().cpuActivo = false;
         return true;
     }
-
-}
-
-void Roundrobin::mostrarCola() {
-
-    queue<Proceso*> aux = cola;
-    if (aux.empty()){
-        cout << "Lista RR: vacia\n ";
-        return;
-    }
-
-    cout << "Lista RR: ";
-
-    while (!aux.empty()) {
-
-        cout << "[" << aux.front()->getID() << ", "<< aux.front()->getTamano() << ", " << aux.front()->getTiempores() << "] ";
-
-        aux.pop();
-    }
-
-    cout << endl;
 }
