@@ -49,7 +49,7 @@ struct Vista {
             pausa(t);
         else
             this_thread::sleep_for(chrono::milliseconds(t));
-
+            
         resalte = Resalte();
     }
 
