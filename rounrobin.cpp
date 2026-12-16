@@ -4,6 +4,7 @@
 #include "vista.h"
 #include <string>
 #include <queue>
+#include <algorithm>
 
 using namespace std;
 
@@ -20,27 +21,28 @@ void Roundrobin::setColocacion(bool c) {
 }
 
 void Roundrobin::setQuantum(int q) {
-    if (q > 0 && q <= quantumMax) {
+    if (q > 0 && q <= quantumMax) 
         quantum = q;
-    }
-    else {
+    else 
         vista().log("ERROR: Quantum no valido.");
-    }
 }
 
 void Roundrobin::agregarProceso(Proceso* p) {
     cola.push(p);
 }
 
-//dato para la interfaz
+// dto para la interfaz
 vector<Celda> Roundrobin::colaRR() const {
     vector<Celda> v;
     queue<Proceso*> aux = cola;
+
     while (!aux.empty()) {
         Proceso* p = aux.front();
         aux.pop();
+
         v.push_back(Celda(0, 0, p->getID(), p->getTamano(), p->getTiempores()));
     }
+
     return v;
 }
 
@@ -62,16 +64,32 @@ bool Roundrobin::ejecutar() {
     vista().cpu = Celda(0, 0, id, tam, antes);
     vista().paso(Resalte(), "Se atiende proceso " + P, 600);
 
+    int ut = min(antes, quantum);  // unidades de CPU consumidas en este turno
+
+    // La memoria se mide mientras el proceso la ocupa
+    if (vista().muestra)
+        vista().muestra(ut);
+
+    vista().est.reloj += ut;
+
     if (antes > quantum) {
         p->setTiempores(antes - quantum);
-        cola.push(p);   // vuelve al final de la cola
+        cola.push(p);
+
+        // Vuelve al final de la cola
         vista().cpu = Celda(0, 0, id, tam, antes - quantum);
         vista().anima(Resalte(), 500);
+
         return false;
     }
     else {
         p->setTiempores(0);
         vista().cpu = Celda(0, 0, id, tam, 0);
+
+        Estadisticas& e = vista().est;
+        e.atendidos++;
+        e.sumaRetorno += e.reloj - e.llegada[id];
+        e.sumaServicio += p->getTiempotot();
 
         if (Colocacion == true) {
             if (bf != nullptr)
@@ -81,6 +99,7 @@ bool Roundrobin::ejecutar() {
             if (buddy != nullptr)
                 buddy->liberarMemoria(id);
         }
+
         vista().cpuActivo = false;
         return true;
     }

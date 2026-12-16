@@ -26,12 +26,14 @@ private:
 
     vector<Bloque> bloques;
     queue<Proceso*> pendientes;
+    Proceso* enAsignacion = nullptr;   // proceso al que se le esta buscando bloque (aun no esta 'esperando')
 
     int calcularBloque(int solicitado);
 
     void ordenarBloques();
 
 public:
+    int idEnAsignacion() const { return enAsignacion ? enAsignacion->getID() : 0; }
     vector<Celda> instantanea() const;
     vector<Celda> enEspera() const;
 

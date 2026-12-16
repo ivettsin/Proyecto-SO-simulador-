@@ -13,8 +13,6 @@
 #include <chrono>
 #include <cstddef>
 
-using namespace std;
-
 #if defined(_MSC_VER) && defined(_MSVC_EXECUTION_CHARACTER_SET) && _MSVC_EXECUTION_CHARACTER_SET != 65001
 #error "En Visual Studio compila con la opcion /utf-8 (el codigo tiene caracteres como Ó y │)."
 #endif
@@ -62,7 +60,7 @@ namespace plat {
 
         // WINDOWS
 
-        inline void escribirBytes(const char* s, size_t n) {
+        inline void escribirBytes(const char* s, std::size_t n) {
 
             HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
             DWORD modo = 0;
@@ -76,17 +74,17 @@ namespace plat {
                 if (w <= 0)
                     return;
 
-                wstring ws((size_t)w, L'\0');
+                std::wstring ws((std::size_t)w, L'\0');
 
                 MultiByteToWideChar(
                     CP_UTF8, 0, s, (int)n, &ws[0], w
                 );
 
-                size_t off = 0;
+                std::size_t off = 0;
 
                 while (off < ws.size()) {
 
-                    DWORD lote = (DWORD)min<size_t>(
+                    DWORD lote = (DWORD)std::min<std::size_t>(
                         ws.size() - off, 8192
                     );
 
@@ -110,16 +108,16 @@ namespace plat {
         }
 
         // cout pasa por aquí en Windows.
-        class BufConsola : public streambuf {
+        class BufConsola : public std::streambuf {
 
-            string b;
+            std::string b;
 
             // Longitud de b sin cortar un carácter UTF-8 a la mitad.
-            static size_t completo(const string& s) {
+            static std::size_t completo(const std::string& s) {
 
-                size_t n = s.size();
-                size_t j = n;
-                size_t cont = 0;
+                std::size_t n = s.size();
+                std::size_t j = n;
+                std::size_t cont = 0;
 
                 while (j > 0 && cont < 3 &&
                     ((unsigned char)s[j - 1] & 0xC0) == 0x80) {
@@ -131,7 +129,7 @@ namespace plat {
 
                     unsigned char lead = (unsigned char)s[j - 1];
 
-                    size_t need =
+                    std::size_t need =
                         lead >= 0xF0 ? 4 :
                         lead >= 0xE0 ? 3 :
                         lead >= 0xC0 ? 2 : 1;
@@ -145,7 +143,7 @@ namespace plat {
 
             void vaciar(bool todo) {
 
-                size_t n = todo ? b.size() : completo(b);
+                std::size_t n = todo ? b.size() : completo(b);
 
                 if (n)
                     escribirBytes(b.data(), n);
@@ -168,12 +166,12 @@ namespace plat {
                 return traits_type::not_eof(c);
             }
 
-            streamsize xsputn(
+            std::streamsize xsputn(
                 const char* s,
-                streamsize n
+                std::streamsize n
             ) override {
 
-                b.append(s, (size_t)n);
+                b.append(s, (std::size_t)n);
 
                 if (b.size() >= 65536)
                     vaciar(false);
@@ -205,7 +203,7 @@ namespace plat {
                 ) != 0;
 
             static BufConsola buf;
-            cout.rdbuf(&buf);
+            std::cout.rdbuf(&buf);
 
             return ok;
         }
@@ -226,7 +224,7 @@ namespace plat {
         }
 
         inline void escribir(const char* s) {
-            escribirBytes(s, strlen(s));
+            escribirBytes(s, std::strlen(s));
         }
 
         inline DWORD& modoEntradaOrig() {
@@ -284,7 +282,7 @@ namespace plat {
         // Espera hasta timeoutMs y agrega los eventos recibidos.
         // false = la entrada se cerró.
         inline bool leerEventos(
-            vector<Ev>& out,
+            std::vector<Ev>& out,
             int timeoutMs
         ) {
 
@@ -306,8 +304,8 @@ namespace plat {
             if (n == 0)
                 return true;
 
-            vector<INPUT_RECORD> recs(
-                min<DWORD>(n, 512)
+            std::vector<INPUT_RECORD> recs(
+                std::min<DWORD>(n, 512)
             );
 
             DWORD leidos = 0;
@@ -328,7 +326,7 @@ namespace plat {
                     if (!k.bKeyDown)
                         continue;
 
-                    int veces = max<int>(1, k.wRepeatCount);
+                    int veces = std::max<int>(1, k.wRepeatCount);
                     wchar_t ch = k.uChar.UnicodeChar;
 
                     for (int q = 0; q < veces; ++q) {
@@ -402,7 +400,7 @@ namespace plat {
         // write()
         inline void escribir(const char* s) {
 
-            size_t n = strlen(s);
+            std::size_t n = std::strlen(s);
 
             while (n > 0) {
 
@@ -412,7 +410,7 @@ namespace plat {
                     break;
 
                 s += r;
-                n -= (size_t)r;
+                n -= (std::size_t)r;
             }
         }
 
@@ -454,7 +452,7 @@ namespace plat {
             escribir("\033[?1006l\033[?1000l");
             escribir(secuenciaFinal);
 
-            using reloj = chrono::steady_clock;
+            using reloj = std::chrono::steady_clock;
 
             auto inicio = reloj::now();
             auto ultimo = inicio;
@@ -481,10 +479,10 @@ namespace plat {
                     ultimo = ahora;
                 }
 
-                if (ahora - ultimo > chrono::milliseconds(300))
+                if (ahora - ultimo > std::chrono::milliseconds(300))
                     break;
 
-                if (ahora - inicio > chrono::milliseconds(2000))
+                if (ahora - inicio > std::chrono::milliseconds(2000))
                     break;
             }
 
@@ -497,11 +495,11 @@ namespace plat {
         // false = la entrada se cerró.
         // Lee en lotes y traduce las secuencias ESC.
         inline bool leerEventos(
-            vector<Ev>& out,
+            std::vector<Ev>& out,
             int timeoutMs
         ) {
 
-            static string buf;
+            static std::string buf;
 
             struct pollfd pf;
 
@@ -526,9 +524,9 @@ namespace plat {
             if (n <= 0)
                 return false;
 
-            buf.append(tmp, (size_t)n);
+            buf.append(tmp, (std::size_t)n);
 
-            size_t i = 0;
+            std::size_t i = 0;
 
             while (i < buf.size()) {
 
@@ -570,7 +568,7 @@ namespace plat {
                     continue;
                 }
 
-                size_t j = i + 2;
+                std::size_t j = i + 2;
 
                 while (
                     j < buf.size() &&
@@ -585,7 +583,7 @@ namespace plat {
                 if (j >= buf.size())
                     break;
 
-                string seq = buf.substr(i + 2, j - (i + 2));
+                std::string seq = buf.substr(i + 2, j - (i + 2));
 
                 char fin = buf[j];
 
@@ -593,7 +591,7 @@ namespace plat {
 
                 if (!seq.empty() && seq[0] == '<') {
 
-                    int b = atoi(seq.c_str() + 1);
+                    int b = std::atoi(seq.c_str() + 1);
 
                     if (fin == 'M' && (b & 64))
                         out.push_back(
@@ -615,7 +613,7 @@ namespace plat {
 
                 else if (fin == '~') {
 
-                    int k = atoi(seq.c_str());
+                    int k = std::atoi(seq.c_str());
 
                     if (k == 5)
                         out.push_back(Ev::PgArriba);

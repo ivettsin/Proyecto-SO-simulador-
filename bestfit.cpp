@@ -17,7 +17,7 @@ void MejorAjuste::conectarRoundRobin(Roundrobin* r) {
     rr = r;
 }
 
-// datos para la interfaz 
+// Datos para la interfaz
 vector<Celda> MejorAjuste::instantanea() const {
     vector<Celda> v;
     for (size_t i = 0; i < memoria.size(); i++) {
@@ -36,39 +36,63 @@ vector<Celda> MejorAjuste::enEspera() const {
     while (!aux.empty()) {
         Proceso* p = aux.front();
         aux.pop();
+        if (p == enAsignacion) continue;
         v.push_back(Celda(0, 0, p->getID(), p->getTamano(), p->getTiempores()));
     }
     return v;
 }
 
-// Buscar el hueco mas pequeno donde quepa el proceso.
+// Buscar el hueco más pequeño donde quepa el proceso
 bool MejorAjuste::BestFit(Proceso* p) {
+    struct Marca {
+        Proceso*& ref;
+        explicit Marca(Proceso*& r, Proceso* p) : ref(r) {
+            ref = p;
+        }
+        ~Marca() {
+            ref = nullptr;
+        }
+    } marca(enAsignacion, p);
+
     int tam = p->getTamano();
     string P = "P" + to_string(p->getID());
     int posicion = -1;
-    int ms = memoria.size() > 20 ? 60 : 250;  // si hay muchos bloques, mas rapido
+    int libres = 0;
 
+    for (size_t i = 0; i < memoria.size(); i++)
+        if (memoria[i].proceso == nullptr) libres++;
+
+    int ms = libres > 20 ? 60 : 250;
+
+    // Solo se revisan y animan los bloques libres
     for (size_t i = 0; i < memoria.size(); i++) {
-        if (memoria[i].proceso == nullptr && memoria[i].tamano >= tam &&
-            (posicion == -1 || memoria[i].tamano < memoria[posicion].tamano)) {
+        if (memoria[i].proceso != nullptr) 
+            continue;
+
+        if (memoria[i].tamano >= tam && (posicion == -1 || memoria[i].tamano < memoria[posicion].tamano)) {
             posicion = (int)i;
         }
+
         Resalte r;
-        r.buscando = memoria[i].inicio;                       // amarillo: el que se revisa
-        if (posicion != -1) r.mejor = memoria[posicion].inicio;  // morado: mejor hasta ahora
+        r.buscando = memoria[i].inicio;
+
+        if (posicion != -1)
+            r.mejor = memoria[posicion].inicio;
+
         vista().anima(r, ms);
     }
 
     if (posicion == -1) {
-        return false;  // no cabe
+        return false;
     }
 
-    // Marcar el elegido (verde)
+    // Marcar el bloque elegido
     Resalte elegido;
     elegido.elegido = memoria[posicion].inicio;
     vista().anima(elegido, 800);
 
     int sobrante = memoria[posicion].tamano - tam;
+
     if (sobrante > 0) {
         int inicioNuevo = memoria[posicion].inicio + tam;
         memoria[posicion].tamano = tam;
@@ -80,24 +104,31 @@ bool MejorAjuste::BestFit(Proceso* p) {
 
     Resalte entra;
     entra.elegido = memoria[posicion].inicio;
-    vista().paso(entra, "Entra proceso " + P, 600);
+    vista().admitido(p->getID());
+    vista().paso(entra, "Entra proceso " + P + " a bloque " + to_string(posicion + 1), 600);
 
     // Enviar proceso a Round Robin
     if (rr != nullptr) {
         rr->agregarProceso(p);
     }
+
     return true;
 }
 
 void MejorAjuste::huecosjuntos() {
     bool unio = false;
+
     for (int i = 0; i < (int)memoria.size() - 1; i++) {
         if (memoria[i].proceso == nullptr && memoria[i + 1].proceso == nullptr) {
             Resalte r;
             r.dividido = memoria[i].inicio;
             r.buddyNuevo = memoria[i + 1].inicio;
-            if (!unio) vista().paso(r, "Condensando huecos", 450);
-            else       vista().anima(r, 450);
+
+            if (!unio)
+                vista().paso(r, "Condensando huecos", 450);
+            else
+                vista().anima(r, 450);
+
             memoria[i].tamano += memoria[i + 1].tamano;
             memoria.erase(memoria.begin() + i + 1);
             i--;
@@ -109,21 +140,22 @@ void MejorAjuste::huecosjuntos() {
 void MejorAjuste::FIFO() {
     while (!pendientes.empty()) {
         Proceso* p = pendientes.front();
+
         if (p->getTamano() <= 0 || p->getTamano() > memTotal) {
             pendientes.pop();
             continue;
         }
-        if (!BestFit(p)) {
+
+        if (!BestFit(p)) 
             return;
-        }
+
         pendientes.pop();
     }
 }
 
 void MejorAjuste::pedirMem(Proceso* p) {
-    if (p == nullptr) {
+    if (p == nullptr) 
         return;
-    }
     pendientes.push(p);
     FIFO();
 }

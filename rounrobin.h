@@ -24,7 +24,7 @@ private:
     int quantumMax;
 
 public:
-    std::vector<Celda> colaRR() const;
+    vector<Celda> colaRR() const;
 
     Roundrobin(int qMax) : quantum(0), quantumMax(qMax) {}
 
